@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface TrackingRepository extends MongoRepository<TrackingEntity, String> {
 
-    List<TrackingEntity> findAllByOrderIdOrderByOccurredAtAsc(String orderId);
+    List<TrackingEntity> findAllByOrderIdAndCustomerIdOrderByOccurredAtAsc(String orderId, String customerId);
 }

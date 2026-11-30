@@ -1,9 +1,7 @@
 package com.zeldev.tracking_service.entity;
 
 import com.zeldev.tracking_service.enumeration.TrackingEventType;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -13,6 +11,8 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Getter
+@Setter
 public class TrackingEntity {
     @Id
     private String id;
