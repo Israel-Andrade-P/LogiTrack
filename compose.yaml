@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USERNAME}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${AUTH_DATABASE}
+      POSTGRES_DB: postgres
     ports:
       - "${POSTGRES_PORT}:5432"
     volumes:
@@ -15,7 +15,7 @@ services:
       - source: create_service_databases
         target: /docker-entrypoint-initdb.d/01-create-service-databases.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USERNAME} -d ${AUTH_DATABASE}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USERNAME} -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -59,3 +59,5 @@ configs:
     content: |
       CREATE DATABASE "${ORDER_DATABASE}";
       CREATE DATABASE "${DELIVERY_DATABASE}";
+
+      CREATE DATABASE "${USER_DATABASE}";

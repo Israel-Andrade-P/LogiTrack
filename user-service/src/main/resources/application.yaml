@@ -1,3 +1,41 @@
 spring:
   application:
     name: user-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${USER_DATABASE}
+    username: ${POSTGRES_USERNAME}
+    password: ${POSTGRES_PASSWORD}
+    hikari:
+      connection-test-query: SELECT 1
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:${AUTH_SERVER_PORT}/jwk/keys
+
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    service-url:
+      defaultZone: http://${USER_NAME}:${PASSWORD}@localhost:5002/eureka/
+
+security:
+  jwt:
+    issuer: http://auth.zeldev.com
+    audience: user-service
+
+internal:
+  auth-service:
+    username: ${AUTH_TO_USER_SERVICE_USERNAME}
+    password: ${AUTH_TO_USER_SERVICE_PASSWORD}
+
+server:
+  port: ${USER_SERVER_PORT:9004}

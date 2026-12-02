@@ -1,4 +1,4 @@
-package com.zeldev.auth_service.enumeration;
+package com.zeldev.user_service.enumeration;
 
 public enum RoleType {
     USER,

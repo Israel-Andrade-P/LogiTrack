@@ -1,4 +1,4 @@
-package com.zeldev.auth_service.request;
+package com.zeldev.user_service.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -14,4 +14,5 @@ public record UserRequest(
         @NotNull(message = "Password field is required")
         @Size(min = 4, max = 30, message = "Password must be between 4 to 30 characters")
         String password
-) {}
+) {
+}

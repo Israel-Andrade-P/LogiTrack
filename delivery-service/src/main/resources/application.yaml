@@ -43,4 +43,4 @@ security:
     issuer: http://auth.zeldev.com
     audience: delivery-service
 server:
-  port: ${DELIVERY_SERVER_PORT}
+  port: ${DELIVERY_SERVER_PORT:9003}

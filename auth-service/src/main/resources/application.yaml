@@ -6,25 +6,6 @@ spring:
       enabled: true
   profiles:
     active: ${ACTIVE_PROFILE:dev}
-  datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${AUTH_DATABASE}
-    username: ${POSTGRES_USERNAME}
-    password: ${POSTGRES_PASSWORD}
-    hikari:
-      connection-test-query: SELECT 1
-  jpa:
-    database: POSTGRESQL
-    open-in-view: false
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
-    generate-ddl: false
-    show-sql: true
-    hibernate:
-      ddl-auto: validate
-    properties:
-      hibernate:
-        default-schema: ${AUTH_DATABASE}
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        format-sql: true
 
 eureka:
   instance:
@@ -34,7 +15,12 @@ eureka:
       defaultZone: http://${USER_NAME}:${PASSWORD}@localhost:5002/eureka/
 
 server:
-  port: ${AUTH_SERVER_PORT}
+  port: ${AUTH_SERVER_PORT:9000}
+
+user-service:
+  url: ${USER_SERVICE_URL:http://localhost:9001}
+  username: ${AUTH_TO_USER_SERVICE_USERNAME}
+  password: ${AUTH_TO_USER_SERVICE_PASSWORD}
 
 keys:
   private: ${PRIVATE_KEY}
