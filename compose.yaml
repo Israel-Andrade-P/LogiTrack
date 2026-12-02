@@ -1,4 +1,148 @@
 services:
+  discovery-service:
+    image: logitrack/discovery-service:local
+    build:
+      context: ./discovery-service
+      dockerfile: Dockerfile
+    ports:
+      - "5002:5002"
+
+  auth-service:
+    image: logitrack/auth-service:local
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    environment:
+      ACTIVE_PROFILE: ${ACTIVE_PROFILE}
+      AUTH_SERVER_PORT: ${AUTH_SERVER_PORT}
+      USER_NAME: ${USER_NAME}
+      PASSWORD: ${PASSWORD}
+      EUREKA_DEFAULT_ZONE: http://${USER_NAME}:${PASSWORD}@discovery-service:5002/eureka/
+      USER_SERVICE_URL: http://user-service:${USER_SERVER_PORT}
+      AUTH_TO_USER_SERVICE_USERNAME: ${AUTH_TO_USER_SERVICE_USERNAME}
+      AUTH_TO_USER_SERVICE_PASSWORD: ${AUTH_TO_USER_SERVICE_PASSWORD}
+      PRIVATE_KEY: ${PRIVATE_KEY}
+      PUBLIC_KEY: ${PUBLIC_KEY}
+      KEYS_DIRECTORY: /app/keys
+    ports:
+      - "${AUTH_SERVER_PORT}:${AUTH_SERVER_PORT}"
+    volumes:
+      - auth-keys:/app/keys
+    depends_on:
+      discovery-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+
+  user-service:
+    image: logitrack/user-service:local
+    build:
+      context: ./user-service
+      dockerfile: Dockerfile
+    environment:
+      USER_SERVER_PORT: ${USER_SERVER_PORT}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USERNAME: ${POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      USER_DATABASE: ${USER_DATABASE}
+      AUTH_SERVER_PORT: ${AUTH_SERVER_PORT}
+      AUTH_JWK_SET_URI: http://auth-service:${AUTH_SERVER_PORT}/jwk/keys
+      USER_NAME: ${USER_NAME}
+      PASSWORD: ${PASSWORD}
+      EUREKA_DEFAULT_ZONE: http://${USER_NAME}:${PASSWORD}@discovery-service:5002/eureka/
+      AUTH_TO_USER_SERVICE_USERNAME: ${AUTH_TO_USER_SERVICE_USERNAME}
+      AUTH_TO_USER_SERVICE_PASSWORD: ${AUTH_TO_USER_SERVICE_PASSWORD}
+    ports:
+      - "${USER_SERVER_PORT}:${USER_SERVER_PORT}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+
+  order-service:
+    image: logitrack/order-service:local
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
+    environment:
+      ORDER_SERVER_PORT: ${ORDER_SERVER_PORT}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USERNAME: ${POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ORDER_DATABASE: ${ORDER_DATABASE}
+      AUTH_SERVER_PORT: ${AUTH_SERVER_PORT}
+      AUTH_JWK_SET_URI: http://auth-service:${AUTH_SERVER_PORT}/jwk/keys
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      USER_NAME: ${USER_NAME}
+      PASSWORD: ${PASSWORD}
+      EUREKA_DEFAULT_ZONE: http://${USER_NAME}:${PASSWORD}@discovery-service:5002/eureka/
+    ports:
+      - "${ORDER_SERVER_PORT}:${ORDER_SERVER_PORT}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      discovery-service:
+        condition: service_started
+
+  delivery-service:
+    image: logitrack/delivery-service:local
+    build:
+      context: ./delivery-service
+      dockerfile: Dockerfile
+    environment:
+      DELIVERY_SERVER_PORT: ${DELIVERY_SERVER_PORT}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USERNAME: ${POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DELIVERY_DATABASE: ${DELIVERY_DATABASE}
+      AUTH_SERVER_PORT: ${AUTH_SERVER_PORT}
+      AUTH_JWK_SET_URI: http://auth-service:${AUTH_SERVER_PORT}/jwk/keys
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      USER_NAME: ${USER_NAME}
+      PASSWORD: ${PASSWORD}
+      EUREKA_DEFAULT_ZONE: http://${USER_NAME}:${PASSWORD}@discovery-service:5002/eureka/
+    ports:
+      - "${DELIVERY_SERVER_PORT}:${DELIVERY_SERVER_PORT}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      discovery-service:
+        condition: service_started
+
+  tracking-service:
+    image: logitrack/tracking-service:local
+    build:
+      context: ./tracking-service
+      dockerfile: Dockerfile
+    environment:
+      TRACKING_SERVER_PORT: ${TRACKING_SERVER_PORT}
+      TRACKING_DATABASE: tracking-db
+      MONGO_HOST: mongodb
+      MONGO_PORT: 27017
+      AUTH_SERVER_PORT: ${AUTH_SERVER_PORT}
+      AUTH_JWK_SET_URI: http://auth-service:${AUTH_SERVER_PORT}/jwk/keys
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      USER_NAME: ${USER_NAME}
+      PASSWORD: ${PASSWORD}
+      EUREKA_DEFAULT_ZONE: http://${USER_NAME}:${PASSWORD}@discovery-service:5002/eureka/
+    ports:
+      - "${TRACKING_SERVER_PORT}:${TRACKING_SERVER_PORT}"
+    depends_on:
+      mongodb:
+        condition: service_started
+      kafka:
+        condition: service_started
+      discovery-service:
+        condition: service_started
+
   postgres:
     image: postgres:16
     container_name: logi-postgres
@@ -32,17 +176,18 @@ services:
     image: apache/kafka:4.0.0
     container_name: kafka
     ports:
-      - "${KAFKA_PORT}:9092"
+      - "${KAFKA_PORT}:9094"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
 
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:${KAFKA_PORT}
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:${KAFKA_PORT}
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
 
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
 
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
@@ -51,6 +196,7 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
 
 volumes:
+  auth-keys:
   logi-postgres-data:
   mongodb-data:
 

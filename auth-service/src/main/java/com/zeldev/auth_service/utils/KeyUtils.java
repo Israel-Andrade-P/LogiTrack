@@ -29,6 +29,8 @@ public class KeyUtils {
     private String privateKey;
     @Value("${keys.public}")
     private String publicKey;
+    @Value("${keys.directory:auth-service/src/main/resources/keys}")
+    private String keysDirectoryPath;
 
     public RSAKey getRSAKeyPair() {
         return generateRSAKeyPair(privateKey, publicKey);
@@ -36,7 +38,7 @@ public class KeyUtils {
 
     private RSAKey generateRSAKeyPair(String privateKeyName, String publicKeyName) {
         KeyPair keyPair;
-        var keysDirectory = Paths.get("auth-service","src", "main", "resources", "keys");
+        var keysDirectory = Paths.get(keysDirectoryPath);
         verifyKeysDirectory(keysDirectory);
 
         if (Files.exists(keysDirectory.resolve(privateKeyName)) && Files.exists(keysDirectory.resolve(publicKeyName))) {

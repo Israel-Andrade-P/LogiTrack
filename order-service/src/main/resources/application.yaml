@@ -24,7 +24,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: http://localhost:${AUTH_SERVER_PORT}/jwk/keys
+          jwk-set-uri: ${AUTH_JWK_SET_URI:http://localhost:${AUTH_SERVER_PORT}/jwk/keys}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
@@ -36,7 +36,7 @@ eureka:
     prefer-ip-address: true
   client:
     service-url:
-      defaultZone: http://${USER_NAME}:${PASSWORD}@localhost:5002/eureka/
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://${USER_NAME}:${PASSWORD}@localhost:5002/eureka/}
 
 security:
   jwt:
