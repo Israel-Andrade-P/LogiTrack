@@ -124,20 +124,22 @@ services:
       dockerfile: Dockerfile
     environment:
       TRACKING_SERVER_PORT: ${TRACKING_SERVER_PORT}
-      TRACKING_DATABASE: tracking-db
-      MONGO_HOST: mongodb
-      MONGO_PORT: 27017
       AUTH_SERVER_PORT: ${AUTH_SERVER_PORT}
       AUTH_JWK_SET_URI: http://auth-service:${AUTH_SERVER_PORT}/jwk/keys
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      AWS_REGION: us-east-1
+      DYNAMODB_ENDPOINT: http://localstack:4566
+      DYNAMODB_TRACKING_TABLE: tracking-events
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
       USER_NAME: ${USER_NAME}
       PASSWORD: ${PASSWORD}
       EUREKA_DEFAULT_ZONE: http://${USER_NAME}:${PASSWORD}@discovery-service:5002/eureka/
     ports:
       - "${TRACKING_SERVER_PORT}:${TRACKING_SERVER_PORT}"
     depends_on:
-      mongodb:
-        condition: service_started
+      localstack:
+        condition: service_healthy
       kafka:
         condition: service_started
       discovery-service:
@@ -164,13 +166,32 @@ services:
       timeout: 5s
       retries: 5
 
-  mongodb:
-    image: mongo:8
-    container_name: logi-mongo
+  # mongodb:
+  #   image: mongo:8
+  #   container_name: logi-mongo
+  #   ports:
+  #     - "${MONGO_PORT}:27017"
+  #   volumes:
+  #     - mongodb-data:/data/db
+
+  localstack:
+    image: localstack/localstack
+    container_name: localstack
     ports:
-      - "${MONGO_PORT}:27017"
+      - "127.0.0.1:4566:4566"
+    environment:
+      AWS_REGION: us-east-1
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?Set LOCALSTACK_AUTH_TOKEN in the root .env file}
+      PERSISTENCE: "1"
     volumes:
-      - mongodb-data:/data/db
+      - localstack-data:/var/lib/localstack
+      - ./localstack-init/ready.d:/etc/localstack/init/ready.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "awslocal dynamodb list-tables >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
 
   kafka:
     image: apache/kafka:4.0.0
@@ -198,7 +219,8 @@ services:
 volumes:
   auth-keys:
   logi-postgres-data:
-  mongodb-data:
+  localstack-data:
+  # mongodb-data:
 
 configs:
   create_service_databases:
